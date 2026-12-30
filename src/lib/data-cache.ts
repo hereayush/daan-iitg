@@ -210,7 +210,17 @@ export const getCachedPostsRaw = unstable_cache(
           (a.display_order ?? 0) - (b.display_order ?? 0)
       ),
       post_likes: post.post_likes || [],
-      comments: post.post_comments || [],
+      comments: (post.post_comments || []).map((c: {
+        id: string;
+        body: string;
+        created_at: string;
+        profiles?: { full_name?: string; avatar_url?: string } | { full_name?: string; avatar_url?: string }[] | null;
+      }) => ({
+        id: c.id,
+        body: c.body,
+        created_at: c.created_at,
+        profiles: (Array.isArray(c.profiles) ? c.profiles[0] : c.profiles) ?? undefined,
+      })),
     }));
   },
   ["cached-posts-feed"],
