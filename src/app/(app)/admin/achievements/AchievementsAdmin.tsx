@@ -156,9 +156,12 @@ export default function AchievementsAdmin({ achievements: initial, isAdmin }: Pr
         <ImageCropper
           imageSrc={cropSrc}
           aspect={16/9}
+          maxDimension={1200}
           onCancel={() => setCropSrc(null)}
           onCropComplete={(blob) => {
-            const f = new File([blob], "cropped.jpg", { type: "image/jpeg" });
+            const type = blob.type || "image/jpeg";
+            const ext = type === "image/webp" ? "webp" : "jpg";
+            const f = new File([blob], `cropped.${ext}`, { type });
             setFile(f);
             setPreview(URL.createObjectURL(blob));
             setCropSrc(null);

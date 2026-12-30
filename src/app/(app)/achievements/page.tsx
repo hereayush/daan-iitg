@@ -23,7 +23,7 @@ export default async function AchievementsPage() {
       {achievements && achievements.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {achievements.map((item) => (
-            <article key={item.id} className="card-cartoon group bg-white overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
+            <article key={item.id} className="card-cartoon cv-card group bg-white overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {item.photo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

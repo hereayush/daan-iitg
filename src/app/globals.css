@@ -192,6 +192,12 @@ body {
   border-bottom: 3px solid #FF6B35;
 }
 
+/* Skip layout & paint for offscreen cards in long grids and feeds */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 260px;
+}
+
 /* ── Skeleton shimmer ───────────────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -600px 0; }

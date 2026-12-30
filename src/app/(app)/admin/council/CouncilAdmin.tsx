@@ -208,9 +208,12 @@ export default function CouncilAdmin({ members: initial, isAdmin }: Props) {
         <ImageCropper
           imageSrc={cropSrc}
           aspect={1}
+          maxDimension={600}
           onCancel={() => setCropSrc(null)}
           onCropComplete={(blob) => {
-            const f = new File([blob], "cropped.jpg", { type: "image/jpeg" });
+            const type = blob.type || "image/jpeg";
+            const ext = type === "image/webp" ? "webp" : "jpg";
+            const f = new File([blob], `cropped.${ext}`, { type });
             setFile(f);
             setPreview(URL.createObjectURL(blob));
             setCropSrc(null);

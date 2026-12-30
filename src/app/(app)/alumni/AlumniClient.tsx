@@ -43,10 +43,13 @@ function normalizeCoe(raw: string | null): string | null {
 }
 // ---------------------------------------------------------------------------
 
+const PAGE_SIZE = 36;
+
 export default function AlumniClient({ alumni, batches }: Props) {
   const [search, setSearch] = useState("");
   const [selectedBatch, setSelectedBatch] = useState("all");
   const [selectedCoe, setSelectedCoe] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Build a deduplicated, normalised COE list for the dropdown
   const coes = useMemo(() => {
@@ -84,13 +87,19 @@ export default function AlumniClient({ alumni, batches }: Props) {
             type="text"
             placeholder="Search by name, DRN, school..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
             className="input-cartoon pl-9"
           />
         </div>
         <select
           value={selectedBatch}
-          onChange={(e) => setSelectedBatch(e.target.value)}
+          onChange={(e) => {
+            setSelectedBatch(e.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
           className="input-cartoon sm:w-48"
         >
           <option value="all">All Batches</option>
@@ -100,7 +109,10 @@ export default function AlumniClient({ alumni, batches }: Props) {
         </select>
         <select
           value={selectedCoe}
-          onChange={(e) => setSelectedCoe(e.target.value)}
+          onChange={(e) => {
+            setSelectedCoe(e.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
           className="input-cartoon sm:w-48"
         >
           <option value="all">All COEs</option>
@@ -115,9 +127,10 @@ export default function AlumniClient({ alumni, batches }: Props) {
 
       {/* Alumni grid */}
       {filtered.length > 0 ? (
+        <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {filtered.map((a) => (
-            <article key={a.id} className="card-cartoon group bg-white p-5 flex flex-col gap-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
+          {filtered.slice(0, visibleCount).map((a) => (
+            <article key={a.id} className="card-cartoon cv-card group bg-white p-5 flex flex-col gap-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {/* Avatar */}
               <div className="flex items-center gap-3">
                 <div className="w-14 h-14 border-2 border-navy rounded-xl overflow-hidden flex-shrink-0 bg-yellow flex items-center justify-center shadow-cartoon">
@@ -179,6 +192,18 @@ export default function AlumniClient({ alumni, batches }: Props) {
             </article>
           ))}
         </div>
+        {filtered.length > visibleCount && (
+          <div className="mt-8 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              className="btn-cartoon btn-yellow px-6 py-2.5 text-sm"
+            >
+              Load more ({filtered.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
+        </>
       ) : (
         <div className="card-cartoon bg-white p-16 text-center">
           <Users size={56} className="text-navy/20 mx-auto mb-4" />

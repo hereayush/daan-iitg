@@ -10,6 +10,7 @@ interface ImageCropperProps {
   onCropComplete: (croppedBlob: Blob) => void;
   onCancel: () => void;
   aspect?: number;
+  maxDimension?: number;
 }
 
 export default function ImageCropper({
@@ -17,6 +18,7 @@ export default function ImageCropper({
   onCropComplete,
   onCancel,
   aspect = 1, // Default to square
+  maxDimension = 1200,
 }: ImageCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -34,7 +36,7 @@ export default function ImageCropper({
     if (!croppedAreaPixels) return;
     setIsProcessing(true);
     try {
-      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels);
+      const croppedImage = await getCroppedImg(imageSrc, croppedAreaPixels, 0, maxDimension);
       if (croppedImage) {
         onCropComplete(croppedImage);
       }

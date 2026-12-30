@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Heart, ImagePlus, Loader2, MessageCircle, Send, Share2, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { compressImage } from "@/lib/compressImage";
@@ -11,6 +11,14 @@ function PhotoCarousel({ media }: { media: Post["post_media"] }) {
   const [active, setActive] = useState(0);
   const [startX, setStartX] = useState<number | null>(null);
   const move = (direction: number) => setActive((index) => (index + direction + media.length) % media.length);
+  useEffect(() => {
+    if (media.length < 2) return;
+    const nextUrl = media[(active + 1) % media.length]?.url;
+    if (nextUrl) {
+      const preload = new Image();
+      preload.src = nextUrl;
+    }
+  }, [active, media]);
   if (!media.length) return null;
   return (
     <div
@@ -213,7 +221,7 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
         {photos.length > 0 && <p className="mt-3 text-xs text-navy/60">{photos.map((photo) => photo.name).join(", ")}</p>}
       </form>
       {posts.map((post) => (
-        <article id={post.id} key={post.id} className="card-cartoon overflow-hidden bg-white">
+        <article id={post.id} key={post.id} className="card-cartoon cv-card overflow-hidden bg-white">
           <div className="flex items-center gap-3 p-5">
             <div className="grid h-10 w-10 place-items-center rounded-full border-2 border-navy bg-yellow font-fredoka font-bold">
               {post.author?.full_name?.[0] || "D"}

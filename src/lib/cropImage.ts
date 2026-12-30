@@ -10,7 +10,9 @@ export const createImage = (url: string): Promise<HTMLImageElement> =>
 export async function getCroppedImg(
   imageSrc: string,
   pixelCrop: { x: number; y: number; width: number; height: number },
-  rotation = 0
+  rotation = 0,
+  maxDimension = 1200,
+  quality = 0.82
 ): Promise<Blob | null> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -20,17 +22,13 @@ export async function getCroppedImg(
     return null;
   }
 
-  // set width to double image size to allow for a safe area for the
-  // image to rotate in without being clipped by canvas context
   canvas.width = image.width;
   canvas.height = image.height;
 
-  // translate canvas context to a central location to allow rotating and flipping around the center
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rotation * Math.PI) / 180);
   ctx.translate(-canvas.width / 2, -canvas.height / 2);
 
-  // draw cropped image
   ctx.drawImage(image, 0, 0);
 
   const croppedCanvas = document.createElement("canvas");
@@ -40,14 +38,11 @@ export async function getCroppedImg(
     return null;
   }
 
-  // Keep uploads sharp while preventing very large camera images from being
-  // sent to storage. All existing crop flows use this helper.
-  const maxDimension = 1600;
+  // Keep uploads sharp while resizing to fit their actual display slot.
   const scale = Math.min(1, maxDimension / Math.max(pixelCrop.width, pixelCrop.height));
   croppedCanvas.width = Math.max(1, Math.round(pixelCrop.width * scale));
   croppedCanvas.height = Math.max(1, Math.round(pixelCrop.height * scale));
 
-  // Draw the cropped image onto the new canvas
   croppedCtx.drawImage(
     canvas,
     pixelCrop.x,
@@ -60,7 +55,12 @@ export async function getCroppedImg(
     croppedCanvas.height
   );
 
+  const webpBlob = await new Promise<Blob | null>((resolve) =>
+    croppedCanvas.toBlob((file) => resolve(file), "image/webp", quality)
+  );
+  if (webpBlob && webpBlob.type === "image/webp") return webpBlob;
+
   return new Promise((resolve) => {
-    croppedCanvas.toBlob((file) => resolve(file), "image/jpeg", 0.8);
+    croppedCanvas.toBlob((file) => resolve(file), "image/jpeg", quality);
   });
 }

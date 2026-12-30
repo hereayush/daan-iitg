@@ -63,7 +63,15 @@ export async function POST(request: NextRequest) {
   // Upload images in parallel with long-lived immutable cache headers.
   const uploadResults = await Promise.all(
     files.map(async (file, index) => {
-      const path = `posts/${user.id}/${post.id}-${index}-${Date.now()}.jpg`;
+      const ext =
+        file.type === "image/webp"
+          ? "webp"
+          : file.type === "image/png"
+            ? "png"
+            : file.type === "image/gif"
+              ? "gif"
+              : "jpg";
+      const path = `posts/${user.id}/${post.id}-${index}-${Date.now()}.${ext}`;
       const { error: uploadError } = await db.storage
         .from("daan-media")
         .upload(path, file, { contentType: file.type, cacheControl: "31536000" });

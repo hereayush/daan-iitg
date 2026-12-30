@@ -58,7 +58,7 @@ export default function CouncilTabs({ currentMembers, pastMembers, pastYears }: 
       {displayMembers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {displayMembers.map((m) => (
-            <article key={m.id} className="card-cartoon group bg-white overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
+            <article key={m.id} className="card-cartoon cv-card group bg-white overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {/* Photo */}
               <div className="relative aspect-square w-full bg-yellow border-b-2 border-navy flex items-center justify-center">
                 {m.photo_url ? (

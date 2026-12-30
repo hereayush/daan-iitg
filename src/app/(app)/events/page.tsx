@@ -65,7 +65,7 @@ export default async function EventsPage() {
 
 function EventCard({ event, highlight }: { event: { id: string; title: string; description: string | null; photo_url: string | null; event_date: string | null; created_at: string }; highlight: boolean }) {
   return (
-    <article className={`card-cartoon group overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg ${highlight ? "bg-white" : "bg-light-gray"}`}>
+    <article className={`card-cartoon cv-card group overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg ${highlight ? "bg-white" : "bg-light-gray"}`}>
       {event.photo_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
