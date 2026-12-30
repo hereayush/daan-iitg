@@ -8,3 +8,4 @@ CREATE INDEX IF NOT EXISTS alumni_batch_name_idx ON public.alumni (batch DESC, s
 CREATE INDEX IF NOT EXISTS achievements_created_at_desc_idx ON public.achievements (created_at DESC);
 CREATE INDEX IF NOT EXISTS events_date_idx ON public.events (event_date ASC);
 CREATE INDEX IF NOT EXISTS council_display_order_idx ON public.council_members (display_order ASC);
+CREATE INDEX IF NOT EXISTS calendar_events_date_idx ON public.calendar_events (event_date ASC);

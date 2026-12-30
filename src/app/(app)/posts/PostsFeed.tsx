@@ -68,11 +68,14 @@ function PhotoCarousel({ media, priority = false }: { media: Post["post_media"];
 
 interface Props {
   initialPosts: Post[];
+  initialHasMore: boolean;
   initialUserId: string;
 }
 
-export default function PostsFeed({ initialPosts, initialUserId }: Props) {
+export default function PostsFeed({ initialPosts, initialHasMore, initialUserId }: Props) {
   const [posts, setPosts] = useState<Post[]>(initialPosts);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [caption, setCaption] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [posting, setPosting] = useState(false);
@@ -88,9 +91,31 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
     const data = await response.json();
     if (response.ok) {
       setPosts(data.posts);
+      setHasMore(Boolean(data.hasMore));
       setCurrentUserId(data.currentUserId);
     } else {
       toast.error(data.error || "Could not load posts.");
+    }
+  };
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`/api/posts?offset=${posts.length}`);
+      const data = await response.json();
+      if (!response.ok) {
+        toast.error(data.error || "Could not load more posts.");
+        return;
+      }
+      setPosts((items) => {
+        const seen = new Set(items.map((item) => item.id));
+        const next = (data.posts as Post[]).filter((item) => !seen.has(item.id));
+        return [...items, ...next];
+      });
+      setHasMore(Boolean(data.hasMore));
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -158,7 +183,13 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
     if (data.comment) {
       setPosts((items) =>
         items.map((post) =>
-          post.id === id ? { ...post, comments: [...post.comments, data.comment] } : post
+          post.id === id
+            ? {
+                ...post,
+                comment_count: post.comment_count + 1,
+                comments: [...post.comments, data.comment].slice(-3),
+              }
+            : post
         )
       );
     } else {
@@ -248,7 +279,7 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
               <Heart size={19} fill={post.liked ? "currentColor" : "none"} /> {post.like_count}
             </button>
             <span className="flex items-center gap-1 font-fredoka text-sm text-navy">
-              <MessageCircle size={19} /> {post.comments.length}
+              <MessageCircle size={19} /> {post.comment_count}
             </span>
             <button onClick={() => void share(post.id)} className="ml-auto text-navy">
               <Share2 size={19} />
@@ -278,6 +309,19 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
           </div>
         </article>
       ))}
+      {hasMore && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void loadMore()}
+            className="btn-cartoon btn-yellow px-6 py-2.5 text-sm disabled:opacity-60"
+          >
+            {loadingMore ? <Loader2 size={16} className="animate-spin" /> : null}
+            {loadingMore ? "Loading…" : "Load more posts"}
+          </button>
+        </div>
+      )}
       {!posts.length && <div className="card-cartoon bg-white p-12 text-center text-navy/60">Be the first to share a post.</div>}
     </div>
   );

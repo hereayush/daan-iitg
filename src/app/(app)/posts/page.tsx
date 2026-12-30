@@ -9,7 +9,7 @@ export default async function PostsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const initialPosts = await getPostsForUser(user.id);
+  const { posts: initialPosts, hasMore: initialHasMore } = await getPostsForUser(user.id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -20,7 +20,11 @@ export default async function PostsPage() {
         icon={MessageCircle}
         tone="coral"
       />
-      <PostsFeed initialPosts={initialPosts} initialUserId={user.id} />
+      <PostsFeed
+        initialPosts={initialPosts}
+        initialHasMore={initialHasMore}
+        initialUserId={user.id}
+      />
     </div>
   );
 }

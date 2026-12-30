@@ -43,12 +43,65 @@ export type CachedPostRaw = {
     created_at: string;
     profiles?: { full_name?: string; avatar_url?: string };
   }[];
+  comment_count: number;
 };
 
 export type FeedPost = Omit<CachedPostRaw, "post_likes"> & {
   liked: boolean;
   like_count: number;
 };
+
+export const POSTS_PAGE_SIZE = 20;
+
+type RawPostRow = {
+  id: string;
+  user_id: string;
+  caption: string;
+  created_at: string;
+  post_media?: { id: string; url: string; display_order?: number }[] | null;
+  post_likes?: { user_id: string }[] | null;
+  post_comments?: {
+    id: string;
+    body: string;
+    created_at: string;
+    profiles?: { full_name?: string; avatar_url?: string } | { full_name?: string; avatar_url?: string }[] | null;
+  }[] | null;
+};
+
+async function hydrateRawPosts(
+  db: ReturnType<typeof createCookieFreeClient>,
+  posts: RawPostRow[]
+): Promise<CachedPostRaw[]> {
+  const ids = [...new Set(posts.map((post) => post.user_id))];
+  const { data: authors } = ids.length
+    ? await db.from("profiles").select("id, full_name, avatar_url").in("id", ids)
+    : { data: [] };
+  const authorById = Object.fromEntries((authors || []).map((author) => [author.id, author]));
+
+  return posts.map((post) => {
+    const allComments = [...(post.post_comments || [])].sort((a, b) =>
+      a.created_at.localeCompare(b.created_at)
+    );
+    return {
+      id: post.id,
+      user_id: post.user_id,
+      caption: post.caption,
+      created_at: post.created_at,
+      author: authorById[post.user_id],
+      post_media: [...(post.post_media || [])]
+        .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+        .map((m) => ({ id: m.id, url: m.url, display_order: m.display_order ?? 0 })),
+      post_likes: post.post_likes || [],
+      comment_count: allComments.length,
+      comments: allComments.slice(-3).map((c) => ({
+        id: c.id,
+        body: c.body,
+        created_at: c.created_at,
+        profiles: (Array.isArray(c.profiles) ? c.profiles[0] : c.profiles) ?? undefined,
+      })),
+    };
+  });
+}
 
 /**
  * Only call these helpers AFTER verifying the caller is authenticated.
@@ -184,54 +237,59 @@ export const getCachedDashboardSummary = unstable_cache(
 );
 
 export const getCachedPostsRaw = unstable_cache(
-  async (limit = 30): Promise<CachedPostRaw[]> => {
+  async (limit = POSTS_PAGE_SIZE): Promise<{ posts: CachedPostRaw[]; hasMore: boolean }> => {
     const db = createCookieFreeClient();
-    const { data: posts, error } = await db
+    const { data, error } = await db
       .from("posts")
       .select("id, user_id, caption, created_at, post_media(id, url, display_order), post_likes(user_id), post_comments(id, body, created_at, profiles(full_name, avatar_url))")
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(limit + 1);
     if (error) throw new Error(error.message);
 
-    const ids = [...new Set((posts || []).map((post) => post.user_id))];
-    const { data: authors } = ids.length
-      ? await db.from("profiles").select("id, full_name, avatar_url").in("id", ids)
-      : { data: [] };
-    const authorById = Object.fromEntries((authors || []).map((author) => [author.id, author]));
-
-    return (posts || []).map((post) => ({
-      id: post.id,
-      user_id: post.user_id,
-      caption: post.caption,
-      created_at: post.created_at,
-      author: authorById[post.user_id],
-      post_media: [...(post.post_media || [])].sort(
-        (a: { display_order?: number }, b: { display_order?: number }) =>
-          (a.display_order ?? 0) - (b.display_order ?? 0)
-      ),
-      post_likes: post.post_likes || [],
-      comments: (post.post_comments || []).map((c: {
-        id: string;
-        body: string;
-        created_at: string;
-        profiles?: { full_name?: string; avatar_url?: string } | { full_name?: string; avatar_url?: string }[] | null;
-      }) => ({
-        id: c.id,
-        body: c.body,
-        created_at: c.created_at,
-        profiles: (Array.isArray(c.profiles) ? c.profiles[0] : c.profiles) ?? undefined,
-      })),
-    }));
+    const rows = (data || []) as RawPostRow[];
+    const hasMore = rows.length > limit;
+    const posts = await hydrateRawPosts(db, rows.slice(0, limit));
+    return { posts, hasMore };
   },
   ["cached-posts-feed"],
   { tags: [CACHE_TAGS.posts], revalidate: 60 }
 );
 
-export async function getPostsForUser(userId: string, limit = 30): Promise<FeedPost[]> {
-  const posts = await getCachedPostsRaw(limit);
-  return posts.map(({ post_likes, ...post }) => ({
-    ...post,
-    liked: post_likes.some((like) => like.user_id === userId),
-    like_count: post_likes.length,
-  }));
+export async function getPostsForUser(
+  userId: string,
+  limit = POSTS_PAGE_SIZE,
+  offset = 0
+): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
+  if (offset === 0) {
+    const { posts, hasMore } = await getCachedPostsRaw(limit);
+    return {
+      hasMore,
+      posts: posts.map(({ post_likes, ...post }) => ({
+        ...post,
+        liked: post_likes.some((like) => like.user_id === userId),
+        like_count: post_likes.length,
+      })),
+    };
+  }
+
+  // Older pages bypass the shared initial-page cache to avoid unbounded cache keys.
+  const db = createCookieFreeClient();
+  const { data, error } = await db
+    .from("posts")
+    .select("id, user_id, caption, created_at, post_media(id, url, display_order), post_likes(user_id), post_comments(id, body, created_at, profiles(full_name, avatar_url))")
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit);
+  if (error) throw new Error(error.message);
+
+  const rows = (data || []) as RawPostRow[];
+  const hasMore = rows.length > limit;
+  const posts = await hydrateRawPosts(db, rows.slice(0, limit));
+  return {
+    hasMore,
+    posts: posts.map(({ post_likes, ...post }) => ({
+      ...post,
+      liked: post_likes.some((like) => like.user_id === userId),
+      like_count: post_likes.length,
+    })),
+  };
 }

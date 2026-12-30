@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { revalidateTag } from "next/cache";
-import { CACHE_TAGS, getPostsForUser } from "@/lib/data-cache";
+import { CACHE_TAGS, POSTS_PAGE_SIZE, getPostsForUser } from "@/lib/data-cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const auth = await createClient();
   const {
     data: { user },
   } = await auth.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const searchParams = new URL(request.url).searchParams;
+  const rawOffset = Number.parseInt(searchParams.get("offset") || "0", 10);
+  const rawLimit = Number.parseInt(searchParams.get("limit") || String(POSTS_PAGE_SIZE), 10);
+  const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 50) : POSTS_PAGE_SIZE;
+
   try {
-    const posts = await getPostsForUser(user.id);
-    return NextResponse.json({ currentUserId: user.id, posts });
+    const { posts, hasMore } = await getPostsForUser(user.id, limit, offset);
+    return NextResponse.json({ currentUserId: user.id, posts, hasMore });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to load posts.";
     return NextResponse.json({ error: message }, { status: 500 });
@@ -148,6 +154,7 @@ export async function POST(request: NextRequest) {
       author: author || undefined,
       post_media: insertedMedia || [],
       comments: [],
+      comment_count: 0,
       liked: false,
       like_count: 0,
     },

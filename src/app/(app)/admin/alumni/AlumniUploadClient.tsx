@@ -13,6 +13,8 @@ interface UploadResult {
   errors: string[];
 }
 
+const TABLE_PAGE_SIZE = 50;
+
 export default function AlumniUploadClient({ currentCount, alumni: initial }: { currentCount: number; alumni: Alumni[] }) {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -20,6 +22,7 @@ export default function AlumniUploadClient({ currentCount, alumni: initial }: { 
   const [preview, setPreview] = useState<Partial<Alumni>[]>([]);
   const [alumni, setAlumni] = useState(initial);
   const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(TABLE_PAGE_SIZE);
   const [editing, setEditing] = useState<Alumni | null>(null);
   const [saving, setSaving] = useState(false);
   const supabase = createClient();
@@ -200,15 +203,26 @@ export default function AlumniUploadClient({ currentCount, alumni: initial }: { 
       <section className="mt-10 border-t-2 border-navy/15 pt-8">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h3 className="font-fredoka text-xl font-700 text-navy">Manage Alumni Records</h3><p className="font-nunito text-sm text-navy/60">Edit or remove individual directory entries.</p></div>
-          <div className="relative w-full sm:w-72"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-navy/40" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search records" className="input-cartoon pl-9" /></div>
+          <div className="relative w-full sm:w-72"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-navy/40" /><input value={search} onChange={(event) => { setSearch(event.target.value); setVisibleCount(TABLE_PAGE_SIZE); }} placeholder="Search records" className="input-cartoon pl-9" /></div>
         </div>
         <p className="mb-3 font-nunito text-xs text-navy/50">Showing {filteredAlumni.length} of {alumni.length} records</p>
         <div className="overflow-x-auto card-cartoon bg-white">
           <table className="w-full min-w-[700px] text-left font-nunito text-sm"><thead className="border-b-2 border-navy bg-cream text-navy"><tr><th className="px-4 py-3">Scholar</th><th className="px-4 py-3">DRN</th><th className="px-4 py-3">Batch</th><th className="px-4 py-3">COE</th><th className="px-4 py-3">Actions</th></tr></thead><tbody>
-            {filteredAlumni.map((item) => <tr key={item.id} className="border-b border-navy/10 last:border-0"><td className="px-4 py-3 font-semibold text-navy">{item.scholar_name}</td><td className="px-4 py-3">{item.drn || "—"}</td><td className="px-4 py-3">{item.batch || "—"}</td><td className="px-4 py-3">{item.coe || "—"}</td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => setEditing(item)} aria-label={`Edit ${item.scholar_name}`} className="btn-cartoon btn-white px-3 py-1.5"><Pencil size={14} /></button><button onClick={() => deleteAlumnus(item.id, item.scholar_name)} aria-label={`Delete ${item.scholar_name}`} className="btn-cartoon border-red-400 bg-white px-3 py-1.5 text-red-500 shadow-[2px_2px_0_#ef4444]"><Trash2 size={14} /></button></div></td></tr>)}
+            {filteredAlumni.slice(0, visibleCount).map((item) => <tr key={item.id} className="border-b border-navy/10 last:border-0"><td className="px-4 py-3 font-semibold text-navy">{item.scholar_name}</td><td className="px-4 py-3">{item.drn || "—"}</td><td className="px-4 py-3">{item.batch || "—"}</td><td className="px-4 py-3">{item.coe || "—"}</td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => setEditing(item)} aria-label={`Edit ${item.scholar_name}`} className="btn-cartoon btn-white px-3 py-1.5"><Pencil size={14} /></button><button onClick={() => deleteAlumnus(item.id, item.scholar_name)} aria-label={`Delete ${item.scholar_name}`} className="btn-cartoon border-red-400 bg-white px-3 py-1.5 text-red-500 shadow-[2px_2px_0_#ef4444]"><Trash2 size={14} /></button></div></td></tr>)}
             {filteredAlumni.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-navy/50">No alumni records found.</td></tr>}
           </tbody></table>
         </div>
+        {filteredAlumni.length > visibleCount && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + TABLE_PAGE_SIZE)}
+              className="btn-cartoon btn-yellow px-5 py-2 text-sm"
+            >
+              Load more ({filteredAlumni.length - visibleCount} remaining)
+            </button>
+          </div>
+        )}
       </section>
 
       {editing && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy/60 p-4 backdrop-blur-sm"><div className="card-cartoon relative my-4 w-full max-w-2xl bg-white p-6"><button onClick={() => setEditing(null)} className="absolute right-4 top-4 text-navy/40 hover:text-navy" aria-label="Close"><X size={20} /></button><h3 className="mb-5 font-fredoka text-xl font-700 text-navy">Edit Alumni Record</h3><form onSubmit={saveAlumnus} className="grid gap-4 sm:grid-cols-2">{([['scholar_name', 'Scholar Name *', 'text'], ['drn', 'DRN', 'text'], ['batch', 'Batch', 'text'], ['coe', 'COE', 'text'], ['parent_school', 'Parent School', 'text'], ['phone', 'Phone', 'tel'], ['email', 'Email', 'email'], ['photo_url', 'Photo URL', 'url']] as const).map(([field, label, type]) => <div key={field}><label className="mb-1 block font-nunito text-sm font-600 text-navy">{label}</label><input required={field === 'scholar_name'} type={type} value={editing[field] || ''} onChange={(event) => updateField(field, event.target.value)} className="input-cartoon" /></div>)}<button type="submit" disabled={saving} className="btn-cartoon btn-coral mt-2 sm:col-span-2 disabled:opacity-60">{saving ? 'Saving...' : 'Save Changes'}</button></form></div></div>}

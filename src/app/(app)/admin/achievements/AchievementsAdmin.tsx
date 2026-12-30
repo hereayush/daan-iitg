@@ -98,7 +98,7 @@ export default function AchievementsAdmin({ achievements: initial, isAdmin }: Pr
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-fredoka font-700 text-navy text-2xl">Achievements</h2>
-        <button onClick={resetForm} className="btn-cartoon btn-coral text-sm px-4 py-2">
+        <button onClick={() => { resetForm(); setShowForm(true); }} className="btn-cartoon btn-coral text-sm px-4 py-2">
           <Plus size={16} /> New Achievement
         </button>
       </div>

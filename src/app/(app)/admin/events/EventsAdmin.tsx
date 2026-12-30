@@ -62,7 +62,7 @@ export default function EventsAdmin({ events: initial, isAdmin }: Props) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-fredoka font-700 text-navy text-2xl">Events</h2>
-        <button onClick={resetForm} className="btn-cartoon btn-coral text-sm px-4 py-2"><Plus size={16} /> New Event</button>
+        <button onClick={() => { resetForm(); setShowForm(true); }} className="btn-cartoon btn-coral text-sm px-4 py-2"><Plus size={16} /> New Event</button>
       </div>
       {showForm && (
         <div className="fixed inset-0 bg-navy/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
