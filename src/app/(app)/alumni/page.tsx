@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { getCachedAlumni } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import AlumniClient from "./AlumniClient";
 import type { Metadata } from "next";
@@ -11,15 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AlumniPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: alumni } = await supabase
-    .from("alumni")
-    .select("*")
-    .order("batch", { ascending: false })
-    .order("scholar_name", { ascending: true });
+  const alumni = await getCachedAlumni();
 
   // Get unique batches for filter
   const batches: string[] = [];

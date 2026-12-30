@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import type { CalendarEvent } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateTags } from "@/lib/revalidateClient";
 import toast from "react-hot-toast";
 import { Plus, X, Calendar, Loader2 } from "lucide-react";
 
@@ -87,6 +88,7 @@ export default function CalendarClient({ events: initialEvents, isAdmin }: Props
     } else {
       toast.success("Event added!");
       setEvents((prev) => [...prev, data]);
+      void revalidateTags(["calendar"]);
       setShowModal(false);
       setForm({ title: "", event_date: "", end_date: "", type: "event", description: "", color: "#FF6B35" });
     }
@@ -98,6 +100,7 @@ export default function CalendarClient({ events: initialEvents, isAdmin }: Props
       const { error } = await supabase.from("calendar_events").delete().eq("id", info.event.id);
       if (!error) {
         setEvents((prev) => prev.filter((e) => e.id !== info.event.id));
+        void revalidateTags(["calendar"]);
         toast.success("Event deleted.");
       }
     }

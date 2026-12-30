@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { getCachedEvents } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import { Zap, CalendarDays } from "lucide-react";
 import type { Metadata } from "next";
@@ -10,14 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function EventsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: events } = await supabase
-    .from("events")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const events = await getCachedEvents();
 
   const today = new Date().toISOString().split("T")[0];
   const upcoming = events?.filter((e) => e.event_date && e.event_date >= today) || [];
@@ -74,6 +71,8 @@ function EventCard({ event, highlight }: { event: { id: string; title: string; d
         <img
           src={event.photo_url}
           alt={event.title}
+          loading="lazy"
+          decoding="async"
           className="w-full aspect-video object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
         />
       ) : (

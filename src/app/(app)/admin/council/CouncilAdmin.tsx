@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 import { Upload, Trash2, Plus, Star, X, Pencil, Users, Clock } from "lucide-react";
 import type { CouncilMember } from "@/lib/types";
+import { revalidateTags } from "@/lib/revalidateClient";
 import ImageCropper from "@/components/ImageCropper";
 
 interface Props { members: CouncilMember[]; isAdmin: boolean; }
@@ -67,7 +68,7 @@ export default function CouncilAdmin({ members: initial, isAdmin }: Props) {
     if (file) {
       const ext = file.name.split(".").pop();
       const path = `council/${Date.now()}.${ext}`;
-      const { error: ue } = await supabase.storage.from("daan-media").upload(path, file, { upsert: true });
+      const { error: ue } = await supabase.storage.from("daan-media").upload(path, file, { upsert: true, cacheControl: "31536000" });
       if (ue) { toast.error(`Photo upload failed: ${ue.message}`); setLoading(false); return; }
       const { data } = supabase.storage.from("daan-media").getPublicUrl(path);
       photo_url = data.publicUrl;
@@ -94,6 +95,7 @@ export default function CouncilAdmin({ members: initial, isAdmin }: Props) {
         (editing ? p.map((item) => item.id === data.id ? data : item) : [...p, data])
           .sort((a, b) => a.display_order - b.display_order)
       );
+      void revalidateTags(["council"]);
       resetForm();
     }
     setLoading(false);
@@ -103,7 +105,7 @@ export default function CouncilAdmin({ members: initial, isAdmin }: Props) {
     if (!isAdmin) { toast.error("Only admin can delete council members."); return; }
     if (!confirm("Delete this member?")) return;
     const { error } = await supabase.from("council_members").delete().eq("id", id);
-    if (!error) { setMembers((p) => p.filter((m) => m.id !== id)); toast.success("Deleted."); }
+    if (!error) { setMembers((p) => p.filter((m) => m.id !== id)); void revalidateTags(["council"]); toast.success("Deleted."); }
     else toast.error("Could not delete this member.");
   };
 

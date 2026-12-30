@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile, getCurrentUser } from "@/lib/supabase/server";
+import { getCachedAdminCounts } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Trophy, Users, Star, Zap, Calendar, Upload, Bell, Settings } from "lucide-react";
@@ -16,29 +17,19 @@ const adminLinks = [
 ];
 
 export default async function AdminPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, full_name")
-    .eq("id", user.id)
-    .single();
+  const [profile, { achievementsCount, alumniCount, eventsCount }] = await Promise.all([
+    getCurrentProfile(),
+    getCachedAdminCounts(),
+  ]);
 
   if (!profile || !["admin", "sub_admin"].includes(profile.role)) {
     redirect("/dashboard");
   }
 
   const isAdmin = profile.role === "admin";
-
-  // Stats
-  const [{ count: achievementsCount }, { count: alumniCount }, { count: eventsCount }] =
-    await Promise.all([
-      supabase.from("achievements").select("*", { count: "exact", head: true }),
-      supabase.from("alumni").select("*", { count: "exact", head: true }),
-      supabase.from("events").select("*", { count: "exact", head: true }),
-    ]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

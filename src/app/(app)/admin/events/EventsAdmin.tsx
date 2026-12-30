@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 import { Plus, Trash2, Zap, X, Upload, Pencil } from "lucide-react";
 import type { Event } from "@/lib/types";
+import { revalidateTags } from "@/lib/revalidateClient";
 import ImageCropper from "@/components/ImageCropper";
 
 interface Props { events: Event[]; isAdmin: boolean; }
@@ -29,7 +30,7 @@ export default function EventsAdmin({ events: initial, isAdmin }: Props) {
     if (file) {
       const ext = file.name.split(".").pop();
       const path = `events/${Date.now()}.${ext}`;
-      const { error: ue } = await supabase.storage.from("daan-media").upload(path, file, { upsert: true });
+      const { error: ue } = await supabase.storage.from("daan-media").upload(path, file, { upsert: true, cacheControl: "31536000" });
       if (ue) { toast.error(`Photo upload failed: ${ue.message}`); setLoading(false); return; }
       const { data } = supabase.storage.from("daan-media").getPublicUrl(path); photo_url = data.publicUrl;
     }
@@ -40,6 +41,7 @@ export default function EventsAdmin({ events: initial, isAdmin }: Props) {
     if (error) { toast.error("Failed."); } else {
       toast.success(editing ? "Event updated!" : "Event posted!");
       setEvents((p) => editing ? p.map((item) => item.id === data.id ? data : item) : [data, ...p]);
+      void revalidateTags(["events"]);
       const wasEditing = Boolean(editing); resetForm();
       if (!wasEditing) fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "New Event!", body: data.title, url: "/events" }) });
     }
@@ -51,7 +53,9 @@ export default function EventsAdmin({ events: initial, isAdmin }: Props) {
     if (!confirm("Delete event?")) return;
     const { error } = await supabase.from("events").delete().eq("id", id);
     if (error) { toast.error("Could not delete this event."); return; }
-    setEvents((p) => p.filter((e) => e.id !== id)); toast.success("Deleted.");
+    setEvents((p) => p.filter((e) => e.id !== id));
+    void revalidateTags(["events"]);
+    toast.success("Deleted.");
   };
 
   return (

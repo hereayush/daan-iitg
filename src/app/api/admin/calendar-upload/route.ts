@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/data-cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { parseAcademicCalendar } from "@/lib/calendarParser";
 import pdfParse from "pdf-parse";
@@ -30,6 +32,9 @@ export async function POST(req: NextRequest) {
       ? await supabase.from("calendar_events").update(event).eq("id", existing.id)
       : await supabase.from("calendar_events").insert(event);
     if (!error) inserted.push(event.title);
+  }
+  if (inserted.length > 0) {
+    revalidateTag(CACHE_TAGS.calendar, { expire: 0 });
   }
   return NextResponse.json({ parsed: events.length, inserted: inserted.length, events });
 }

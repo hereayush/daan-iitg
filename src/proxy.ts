@@ -1,11 +1,31 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+const STATIC_PUBLIC_ROUTES = new Set(["/privacy", "/terms"]);
+const AUTH_PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // API routes handle their own auth checks; static legal pages need no session.
+  // Skipping Supabase Auth here eliminates a redundant network round-trip on every API call.
+  if (pathname.startsWith("/api/") || STATIC_PUBLIC_ROUTES.has(pathname)) {
+    return NextResponse.next({ request });
+  }
+
+  const isAuthPublicRoute = AUTH_PUBLIC_ROUTES.has(pathname);
+  const hasSupabaseCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+
+  // Logged-out visitor on a public route with no session cookie: no need to call Supabase Auth.
+  if (isAuthPublicRoute && !hasSupabaseCookie) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
-  // Refresh auth tokens on every request and write the renewed cookie back to
+  // Refresh auth tokens on every authenticated request and write the renewed cookie back to
   // the response. Without this, installed apps lose their session on restart.
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,22 +36,20 @@ export async function proxy(request: NextRequest) {
         setAll: (cookiesToSet) => {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
         },
       },
     }
   );
 
-  // Public routes — no auth needed
-  const publicRoutes = ["/", "/login", "/register", "/privacy", "/terms"];
-  const isPublicRoute = publicRoutes.some(
-    (route) => pathname === route || pathname.startsWith("/api/")
-  );
-
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   // Not logged in and trying to access protected route
-  if (!user && !isPublicRoute) {
+  if (!user && !isAuthPublicRoute) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
@@ -69,6 +87,6 @@ export default proxy;
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icons|branding|manifest.json|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

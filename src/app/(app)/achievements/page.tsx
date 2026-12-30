@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { getCachedAchievements } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import { Trophy } from "lucide-react";
 import type { Metadata } from "next";
@@ -10,14 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AchievementsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: achievements } = await supabase
-    .from("achievements")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const achievements = await getCachedAchievements();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -32,6 +29,8 @@ export default async function AchievementsPage() {
                 <img
                   src={item.photo_url}
                   alt={item.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full aspect-video object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               ) : (

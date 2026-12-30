@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import toast from "react-hot-toast";
 import { Upload, Trash2, Plus, Trophy, X, Pencil } from "lucide-react";
 import type { Achievement } from "@/lib/types";
+import { revalidateTags } from "@/lib/revalidateClient";
 import ImageCropper from "@/components/ImageCropper";
 
 interface Props {
@@ -52,7 +53,7 @@ export default function AchievementsAdmin({ achievements: initial, isAdmin }: Pr
       const path = `achievements/${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage
         .from("daan-media")
-        .upload(path, file, { upsert: true });
+        .upload(path, file, { upsert: true, cacheControl: "31536000" });
       if (uploadError) {
         toast.error("Image upload failed.");
         setLoading(false);
@@ -74,6 +75,7 @@ export default function AchievementsAdmin({ achievements: initial, isAdmin }: Pr
     } else {
       toast.success(editing ? "Achievement updated!" : "Achievement posted!");
       setAchievements((prev) => editing ? prev.map((item) => item.id === data.id ? data : item) : [data, ...prev]);
+      void revalidateTags(["achievements"]);
       const wasEditing = Boolean(editing);
       resetForm();
       if (!wasEditing) fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "New Achievement!", body: data.title, url: "/achievements" }) });
@@ -87,6 +89,7 @@ export default function AchievementsAdmin({ achievements: initial, isAdmin }: Pr
     const { error } = await supabase.from("achievements").delete().eq("id", id);
     if (!error) {
       setAchievements((prev) => prev.filter((a) => a.id !== id));
+      void revalidateTags(["achievements"]);
       toast.success("Deleted.");
     } else toast.error("Could not delete this achievement.");
   };

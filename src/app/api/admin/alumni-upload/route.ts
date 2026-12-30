@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/data-cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import * as XLSX from "xlsx";
 
@@ -186,5 +188,8 @@ export async function POST(req: NextRequest) {
     else inserted += chunk.length;
   }
 
+  if (inserted > 0 || updated > 0) {
+    revalidateTag(CACHE_TAGS.alumni, { expire: 0 });
+  }
   return NextResponse.json({ inserted, updated, errors, total });
 }

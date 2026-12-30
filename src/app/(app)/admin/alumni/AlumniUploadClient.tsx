@@ -5,6 +5,7 @@ import { Upload, Users, CheckCircle, AlertCircle, Loader, Pencil, Trash2, Search
 import toast from "react-hot-toast";
 import type { Alumni } from "@/lib/types";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateTags } from "@/lib/revalidateClient";
 
 interface UploadResult {
   inserted: number;
@@ -44,6 +45,7 @@ export default function AlumniUploadClient({ currentCount, alumni: initial }: { 
     setSaving(false);
     if (error) { toast.error("Could not update this alumni record."); return; }
     setAlumni((current) => current.map((item) => item.id === editing.id ? data : item));
+    void revalidateTags(["alumni"]);
     setEditing(null); toast.success("Alumni record updated.");
   };
 
@@ -52,6 +54,7 @@ export default function AlumniUploadClient({ currentCount, alumni: initial }: { 
     const { error } = await supabase.from("alumni").delete().eq("id", id);
     if (error) { toast.error("Could not delete this alumni record."); return; }
     setAlumni((current) => current.filter((item) => item.id !== id));
+    void revalidateTags(["alumni"]);
     toast.success("Alumni record deleted.");
   };
 

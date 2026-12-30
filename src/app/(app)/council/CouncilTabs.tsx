@@ -66,6 +66,8 @@ export default function CouncilTabs({ currentMembers, pastMembers, pastYears }: 
                   <img
                     src={m.photo_url}
                     alt={m.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 ) : (

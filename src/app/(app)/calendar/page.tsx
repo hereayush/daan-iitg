@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentProfile, getCurrentUser } from "@/lib/supabase/server";
+import { getCachedCalendarEvents } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import CalendarClient from "./CalendarClient";
 import type { Metadata } from "next";
@@ -11,20 +12,13 @@ export const metadata: Metadata = {
 };
 
 export default async function CalendarPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  const { data: calendarEvents } = await supabase
-    .from("calendar_events")
-    .select("*")
-    .order("event_date", { ascending: true });
+  const [profile, calendarEvents] = await Promise.all([
+    getCurrentProfile(),
+    getCachedCalendarEvents(),
+  ]);
 
   const isAdmin = profile?.role === "admin" || profile?.role === "sub_admin";
 

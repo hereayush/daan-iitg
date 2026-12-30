@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/supabase/server";
+import { getCachedCouncilMembers } from "@/lib/data-cache";
 import { redirect } from "next/navigation";
 import { Phone, Mail, ExternalLink, Star, Users, Clock } from "lucide-react";
 import type { Metadata } from "next";
@@ -11,14 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CouncilPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const { data: members } = await supabase
-    .from("council_members")
-    .select("*")
-    .order("display_order", { ascending: true });
+  const members = await getCachedCouncilMembers();
 
   const all = members ?? [];
   const currentMembers = all.filter((m) => m.is_current !== false);

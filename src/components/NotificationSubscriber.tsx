@@ -20,9 +20,22 @@ export default function NotificationSubscriber() {
         const registration = await navigator.serviceWorker.ready;
         const subscription = await registration.pushManager.getSubscription();
         if (subscription) {
-          // Re-save an existing browser subscription. This recovers users who
-          // granted permission before the server was able to store it.
+          const syncedEndpoint = window.localStorage.getItem("daan_push_endpoint");
+          const syncedAt = Number(window.localStorage.getItem("daan_push_synced_at") || "0");
+          const isFresh =
+            syncedEndpoint === subscription.endpoint && Date.now() - syncedAt < 24 * 60 * 60 * 1000;
+          if (isFresh) {
+            setSubscribed(true);
+            return;
+          }
+          // Re-save periodically or when endpoint changes to recover users who
+          // granted permission before the server stored it, without hitting the
+          // API on every single page load.
           const result = await saveSubscription(subscription);
+          if (result.ok) {
+            window.localStorage.setItem("daan_push_endpoint", subscription.endpoint);
+            window.localStorage.setItem("daan_push_synced_at", String(Date.now()));
+          }
           setSubscribed(result.ok);
         }
       }
@@ -56,6 +69,8 @@ export default function NotificationSubscriber() {
       });
       const result = await saveSubscription(sub);
       if (result.ok) {
+        window.localStorage.setItem("daan_push_endpoint", sub.endpoint);
+        window.localStorage.setItem("daan_push_synced_at", String(Date.now()));
         setSubscribed(true);
         toast.success("Notifications enabled!");
       } else {
