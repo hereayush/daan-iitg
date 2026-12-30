@@ -57,7 +57,7 @@ export default function CouncilTabs({ currentMembers, pastMembers, pastYears }: 
       {/* Members grid */}
       {displayMembers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {displayMembers.map((m) => (
+          {displayMembers.map((m, index) => (
             <article key={m.id} className="card-cartoon cv-card group bg-white overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {/* Photo */}
               <div className="relative aspect-square w-full bg-yellow border-b-2 border-navy flex items-center justify-center">
@@ -66,7 +66,8 @@ export default function CouncilTabs({ currentMembers, pastMembers, pastYears }: 
                   <img
                     src={m.photo_url}
                     alt={m.name}
-                    loading="lazy"
+                    loading={index < 3 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
                     decoding="async"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />

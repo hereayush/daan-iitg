@@ -22,16 +22,17 @@ export default async function AchievementsPage() {
 
       {achievements && achievements.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {achievements.map((item) => (
+          {achievements.map((item, index) => (
             <article key={item.id} className="card-cartoon cv-card group bg-white overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {item.photo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={item.photo_url}
                   alt={item.title}
-                  loading="lazy"
+                  loading={index < 3 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
                   decoding="async"
-                  className="w-full aspect-video object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="w-full aspect-video bg-light-gray object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               ) : (
                 <div className="w-full aspect-video bg-yellow border-b-2 border-navy flex items-center justify-center">

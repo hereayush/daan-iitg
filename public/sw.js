@@ -1,7 +1,7 @@
 // DAAN IITG Service Worker
-const STATIC_CACHE = "daan-iitg-v5";
-const MEDIA_CACHE = "daan-media-v1";
-const MAX_MEDIA_ENTRIES = 120;
+const STATIC_CACHE = "daan-iitg-v6";
+const MEDIA_CACHE = "daan-media-v2";
+const MAX_MEDIA_ENTRIES = 160;
 
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -37,11 +37,23 @@ async function trimCache(cacheName, maxItems) {
   await Promise.all(toDelete.map((key) => cache.delete(key)));
 }
 
-async function cacheFirst(request, cacheName, maxItems) {
+async function cacheFirst(request, cacheName, maxItems, forceCors = false) {
   const cached = await caches.match(request);
   if (cached) return cached;
 
-  const response = await fetch(request);
+  // Cross-origin <img> tags default to mode: "no-cors", which returns an opaque
+  // response where response.ok is FALSE (so it would never get cached!).
+  // Supabase public buckets send Access-Control-Allow-Origin: *, so fetching
+  // with mode: "cors" gives a real 200 OK response we can safely cache.
+  let response;
+  try {
+    response = forceCors
+      ? await fetch(request.url, { mode: "cors", credentials: "omit" })
+      : await fetch(request);
+  } catch {
+    response = await fetch(request);
+  }
+
   if (response.ok) {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
@@ -76,7 +88,7 @@ self.addEventListener("fetch", (event) => {
   // gives instant repeat loads and saves Storage egress.
   const isImmutableMedia = url.pathname.includes("/storage/v1/object/public/daan-media/");
   if (isImmutableMedia) {
-    event.respondWith(cacheFirst(event.request, MEDIA_CACHE, MAX_MEDIA_ENTRIES));
+    event.respondWith(cacheFirst(event.request, MEDIA_CACHE, MAX_MEDIA_ENTRIES, true));
   }
 });
 

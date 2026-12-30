@@ -124,7 +124,7 @@ export default async function DashboardPage() {
             <div className="overflow-hidden rounded-xl border-2 border-navy bg-white shadow-cartoon">
               {recentAchievements.map((achievement, index) => (
                 <Link href="/achievements" key={achievement.id} className={`group flex gap-4 p-4 transition-colors hover:bg-cream ${index > 0 ? "border-t-2 border-navy/15" : ""}`}>
-                  {achievement.photo_url ? <img src={achievement.photo_url} alt="" loading="lazy" decoding="async" className="h-16 w-16 shrink-0 rounded-lg border-2 border-navy object-cover" /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border-2 border-navy bg-yellow"><Trophy size={24} /></span>}
+                  {achievement.photo_url ? <img src={achievement.photo_url} alt="" loading="eager" decoding="async" className="h-16 w-16 shrink-0 rounded-lg border-2 border-navy bg-light-gray object-cover" /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg border-2 border-navy bg-yellow"><Trophy size={24} /></span>}
                   <span className="min-w-0 flex-1"><span className="flex items-start justify-between gap-3 font-fredoka text-lg font-semibold text-navy group-hover:text-coral"><span className="line-clamp-1">{achievement.title}</span><ArrowUpRight size={16} className="mt-1 shrink-0" /></span>{achievement.caption && <span className="mt-1 block line-clamp-1 font-nunito text-sm text-navy/60">{achievement.caption}</span>}</span>
                 </Link>
               ))}
@@ -137,7 +137,7 @@ export default async function DashboardPage() {
             <SectionTitle eyebrow="Fresh from your feed" title="Community post" href="/posts" />
             {recentPosts?.[0] ? (
               <Link href="/posts" className="group relative block min-h-72 overflow-hidden rounded-2xl border-2 border-navy bg-navy shadow-cartoon transition-transform hover:-translate-y-1">
-                {recentPosts[0].post_media?.[0]?.url ? <img src={recentPosts[0].post_media[0].url} alt="Latest community post" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="absolute inset-0 bg-coral" />}
+                {recentPosts[0].post_media?.[0]?.url ? <img src={recentPosts[0].post_media[0].url} alt="Latest community post" loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="absolute inset-0 bg-coral" />}
                 <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/35 to-transparent" />
                 <div className="relative flex min-h-72 flex-col justify-end p-6 text-white"><span className="mb-3 grid h-11 w-11 place-items-center rounded-xl border-2 border-navy bg-yellow text-navy shadow-cartoon"><ImageIcon size={20} /></span><p className="line-clamp-2 font-fredoka text-2xl font-bold leading-tight">{recentPosts[0].caption || "A new moment from the DAAN community."}</p><span className="mt-3 inline-flex items-center gap-2 font-fredoka text-sm font-semibold text-yellow">Open community posts <ArrowRight size={17} /></span></div>
               </Link>

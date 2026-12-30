@@ -7,7 +7,7 @@ import type { FeedPost } from "@/lib/data-cache";
 
 type Post = FeedPost;
 
-function PhotoCarousel({ media }: { media: Post["post_media"] }) {
+function PhotoCarousel({ media, priority = false }: { media: Post["post_media"]; priority?: boolean }) {
   const [active, setActive] = useState(0);
   const [startX, setStartX] = useState<number | null>(null);
   const move = (direction: number) => setActive((index) => (index + direction + media.length) % media.length);
@@ -34,7 +34,8 @@ function PhotoCarousel({ media }: { media: Post["post_media"] }) {
       <img
         src={media[active].url}
         alt={`Community post photo ${active + 1}`}
-        loading="lazy"
+        loading={priority && active === 0 ? "eager" : "lazy"}
+        fetchPriority={priority && active === 0 ? "high" : "auto"}
         decoding="async"
         className="max-h-[70vh] w-full object-contain"
       />
@@ -220,7 +221,7 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
         </div>
         {photos.length > 0 && <p className="mt-3 text-xs text-navy/60">{photos.map((photo) => photo.name).join(", ")}</p>}
       </form>
-      {posts.map((post) => (
+      {posts.map((post, postIndex) => (
         <article id={post.id} key={post.id} className="card-cartoon cv-card overflow-hidden bg-white">
           <div className="flex items-center gap-3 p-5">
             <div className="grid h-10 w-10 place-items-center rounded-full border-2 border-navy bg-yellow font-fredoka font-bold">
@@ -237,7 +238,7 @@ export default function PostsFeed({ initialPosts, initialUserId }: Props) {
             )}
           </div>
           {post.caption && <p className="px-5 pb-4 font-nunito text-navy">{post.caption}</p>}
-          <PhotoCarousel media={post.post_media} />
+          <PhotoCarousel media={post.post_media} priority={postIndex === 0} />
           <div className="flex gap-4 p-4">
             <button
               disabled={liking === post.id}

@@ -31,8 +31,8 @@ export default async function EventsPage() {
             <span className="grid h-8 w-8 place-items-center rounded-lg border-2 border-navy bg-coral text-white"><Zap size={16} /></span> Upcoming Events
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {upcoming.map((event) => (
-              <EventCard key={event.id} event={event} highlight />
+            {upcoming.map((event, index) => (
+              <EventCard key={event.id} event={event} highlight eager={index < 3} priority={index === 0} />
             ))}
           </div>
         </section>
@@ -45,8 +45,8 @@ export default async function EventsPage() {
             <span className="grid h-8 w-8 place-items-center rounded-lg border-2 border-navy bg-sage"><CalendarDays size={16} /></span> Past Events
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {past.map((event) => (
-              <EventCard key={event.id} event={event} highlight={false} />
+            {past.map((event, index) => (
+              <EventCard key={event.id} event={event} highlight={false} eager={upcoming.length === 0 && index < 3} priority={upcoming.length === 0 && index === 0} />
             ))}
           </div>
         </section>
@@ -63,7 +63,7 @@ export default async function EventsPage() {
   );
 }
 
-function EventCard({ event, highlight }: { event: { id: string; title: string; description: string | null; photo_url: string | null; event_date: string | null; created_at: string }; highlight: boolean }) {
+function EventCard({ event, highlight, eager = false, priority = false }: { event: { id: string; title: string; description: string | null; photo_url: string | null; event_date: string | null; created_at: string }; highlight: boolean; eager?: boolean; priority?: boolean }) {
   return (
     <article className={`card-cartoon cv-card group overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg ${highlight ? "bg-white" : "bg-light-gray"}`}>
       {event.photo_url ? (
@@ -71,9 +71,10 @@ function EventCard({ event, highlight }: { event: { id: string; title: string; d
         <img
           src={event.photo_url}
           alt={event.title}
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           decoding="async"
-          className="w-full aspect-video object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
+          className="w-full aspect-video bg-light-gray object-cover border-b-2 border-navy transition-transform duration-300 group-hover:scale-[1.03]"
         />
       ) : (
         <div className={`w-full aspect-video ${highlight ? "bg-yellow" : "bg-navy/10"} border-b-2 border-navy flex items-center justify-center`}>

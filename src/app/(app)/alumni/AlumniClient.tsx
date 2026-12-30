@@ -129,14 +129,14 @@ export default function AlumniClient({ alumni, batches }: Props) {
       {filtered.length > 0 ? (
         <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {filtered.slice(0, visibleCount).map((a) => (
+          {filtered.slice(0, visibleCount).map((a, index) => (
             <article key={a.id} className="card-cartoon cv-card group bg-white p-5 flex flex-col gap-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-cartoon-lg">
               {/* Avatar */}
               <div className="flex items-center gap-3">
                 <div className="w-14 h-14 border-2 border-navy rounded-xl overflow-hidden flex-shrink-0 bg-yellow flex items-center justify-center shadow-cartoon">
                   {a.photo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={a.photo_url} alt={a.scholar_name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <img src={a.photo_url} alt={a.scholar_name} loading={index < 8 ? "eager" : "lazy"} decoding="async" className="w-full h-full object-cover" />
                   ) : (
                     <GraduationCap size={24} className="text-navy/60" />
                   )}
