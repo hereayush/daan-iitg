@@ -8,14 +8,12 @@ import NotificationSubscriber from "@/components/NotificationSubscriber";
 
 const fredoka = Fredoka({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-fredoka",
   display: "swap",
 });
 
 const nunito = Nunito({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-nunito",
   display: "swap",
 });
